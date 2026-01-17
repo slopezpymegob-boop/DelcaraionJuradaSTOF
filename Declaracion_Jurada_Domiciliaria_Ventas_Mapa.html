@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Declaración Jurada Domiciliaria</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; background:#f5f5f5; margin:0; padding:20px; }
+    .container { background:#fff; max-width:900px; margin:auto; padding:20px; border-radius:8px; }
+    h1 { text-align:center; }
+    label { display:block; margin-top:12px; font-weight:bold; }
+    input, textarea { width:100%; padding:8px; margin-top:4px; }
+    textarea { resize:vertical; }
+    canvas { border:1px solid #000; width:100%; height:180px; touch-action:none; }
+    button { margin-top:10px; padding:10px 15px; font-size:15px; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+<h1>DECLARACIÓN JURADA DOMICILIARIA</h1>
+<p style="text-align:center"><b>(LEY N°28882 – Ley de Simplificación de la Certificación Domiciliaria)</b></p>
+
+<p>Yo,</p>
+<input type="text" id="nombre" placeholder="Nombre completo" />
+
+<p>identificado(a) con DNI</p>
+<input type="text" id="dni" placeholder="Número de DNI" />
+
+<p>(el “Cliente”) en pleno ejercicio de mis derechos ciudadanos y de conformidad con lo dispuesto en la ley N°28882 de Simplificación de la Certificación Domiciliaria, en su artículo 1° <b>DECLARO BAJO JURAMENTO</b> que mi domicilio actual se encuentra ubicado en:</p>
+
+<textarea id="direccion" rows="3" placeholder="Dirección completa"></textarea>
+
+<label>Croquis (ingrese coordenadas para generar el mapa):</label>
+
+<label>Latitud</label>
+<input type="text" id="lat" placeholder="Ejemplo: -12.046374" />
+
+<label>Longitud</label>
+<input type="text" id="lng" placeholder="Ejemplo: -77.042793" />
+
+<button onclick="cargarMapa()">Generar mapa por coordenadas</button>
+
+<canvas id="croquis"></canvas>
+
+<p>Que, la dirección que señalo líneas arriba; es mi domicilio actual y verdadero donde tengo vivencia real, física y permanentemente. En caso de comprobarse la falsedad de la mencionada dirección, reconozco que Hughes de Perú S.R.L. se encuentra facultado a resolver el contrato de abonado para la provisión de internet satelital, por la vulneración de sus términos y condiciones; y consecuentemente, a ejecutar las penalidades aplicables.</p>
+
+<p>Para mayor constancia y validez y en cumplimiento firmo y pongo mi huella digital al pie del presente documento para fines legales correspondientes.</p>
+
+<p>Firmado en</p>
+<input type="text" id="lugar" placeholder="Lugar" />
+
+<p>el día</p>
+<input type="text" id="dia" placeholder="Día" />
+<input type="text" id="mes" placeholder="Mes" />
+<input type="text" id="anio" placeholder="Año" />
+
+<label>Firma del Cliente:</label>
+<canvas id="firma"></canvas>
+
+<label>Celular:</label>
+<input type="text" id="celular" />
+
+<label>Email:</label>
+<input type="email" id="email" />
+
+<h3>DATOS DE VENDEDOR</h3>
+<label>Nombre Completo:</label>
+<input type="text" id="vendedor_nombre" />
+
+<label>DNI:</label>
+<input type="text" id="vendedor_dni" />
+
+<p><b>AVISO IMPORTANTE</b><br>
+1. NO PROCEDE SI SE ENCUENTRA DETERIORADO, MANCHADO O BORRONEADO.<br>
+2. CARECE DE VALIDEZ SIN SU RESPECTIVA PRESENTACIÓN DE SU COPIA DE D.N.I. Y DATOS LLENOS.</p>
+
+<button onclick="generarPDF()">Generar PDF</button>
+</div>
+
+<script>
+function setupCanvas(id){
+  const c=document.getElementById(id),ctx=c.getContext('2d');let d=false;
+  const r=()=>{c.width=c.offsetWidth;c.height=c.offsetHeight};r();
+  c.onmousedown=e=>{d=true;ctx.beginPath();ctx.moveTo(e.offsetX,e.offsetY)};
+  c.onmousemove=e=>{if(d){ctx.lineTo(e.offsetX,e.offsetY);ctx.stroke()}};
+  c.onmouseup=()=>d=false;c.onmouseleave=()=>d=false;
+  c.ontouchstart=e=>{e.preventDefault();d=true;const t=e.touches[0],b=c.getBoundingClientRect();ctx.beginPath();ctx.moveTo(t.clientX-b.left,t.clientY-b.top)};
+  c.ontouchmove=e=>{e.preventDefault();if(!d)return;const t=e.touches[0],b=c.getBoundingClientRect();ctx.lineTo(t.clientX-b.left,t.clientY-b.top);ctx.stroke()};
+  c.ontouchend=()=>d=false;
+}
+['croquis','firma','huella'].forEach(setupCanvas);
+
+function cargarMapa(){
+  const lat=lat.value,lng=lng.value;if(!lat||!lng){alert('Ingrese latitud y longitud');return}
+  const img=new Image(),ctx=croquis.getContext('2d');img.crossOrigin='anonymous';
+  img.src=`https://staticmap.openstreetmap.de/staticmap.php?center=${lat},${lng}&zoom=16&size=800x400&markers=${lat},${lng},red-pushpin`;
+  img.onload=()=>{ctx.clearRect(0,0,croquis.width,croquis.height);ctx.drawImage(img,0,0,croquis.width,croquis.height)}
+}
+
+function generarPDF(){
+  const {jsPDF}=window.jspdf;const d=new jsPDF('p','mm','a4');let y=10;
+  d.setFontSize(12);d.text('DECLARACIÓN JURADA DOMICILIARIA',105,y,{align:'center'});y+=10;
+  d.setFontSize(10);
+  d.text(`Yo, ${nombre.value} identificado(a) con DNI ${dni.value}`,10,y);y+=7;
+  d.text('DECLARO BAJO JURAMENTO que mi domicilio actual se encuentra ubicado en:',10,y);y+=7;
+  d.text(direccion.value,10,y);y+=10;
+  d.text('Croquis:',10,y);y+=3;
+  d.addImage(croquis.toDataURL('image/png'),'PNG',10,y,190,80);y+=85;
+  d.text('Que, la dirección que señalo líneas arriba; es mi domicilio actual y verdadero.',10,y);
+  d.addPage();d.text('Firma del Cliente:',10,10);d.addImage(firma.toDataURL('image/png'),'PNG',10,15,80,40);
+  d.text('Huella Digital:',110,10);d.addImage(huella.toDataURL('image/png'),'PNG',110,15,60,40);
+  d.save('Declaracion_Jurada_Domiciliaria.pdf');
+}
+</script>
+</body>
+</html>
